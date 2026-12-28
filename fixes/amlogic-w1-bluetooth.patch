@@ -1,0 +1,69 @@
+diff --git a/system/gd/hci/hci_layer.cc b/system/gd/hci/hci_layer.cc
+index e4950f2..da97037 100644
+--- a/system/gd/hci/hci_layer.cc
++++ b/system/gd/hci/hci_layer.cc
+@@ -247,7 +247,11 @@ struct HciLayer::impl {
+     if ((is_vendor_specific && (is_status && waiting_for == WaitingFor::COMPLETE) &&
+         (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNKNOWN_HCI_COMMAND)) ||
+         ((is_status && waiting_for == WaitingFor::COMPLETE) &&
+-        (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNSUPPORTED_REMOTE_OR_LMP_FEATURE))) {
++        (status_view.IsValid() && status_view.GetStatus() == ErrorCode::UNSUPPORTED_REMOTE_OR_LMP_FEATURE)) ||
++        // Amlogic W1 rejects this optional command with a command status event
++        ((op_code == OpCode::SET_EVENT_MASK_PAGE_2 && is_status &&
++          waiting_for == WaitingFor::COMPLETE) &&
++         (status_view.IsValid() && status_view.GetStatus() != ErrorCode::SUCCESS))) {
+       // If this is a command status of a vendor specific command, and command complete is expected,
+       // we can't treat this as hard failure since we have no way of probing this lack of support at
+       // earlier time. Instead we let the command complete handler handle a empty Command Complete
+@@ -265,6 +269,26 @@ struct HciLayer::impl {
+       log::assert_that(command_complete_view.IsValid(),
+                        "assert failed: command_complete_view.IsValid()");
+       (*command_queue_.front().GetCallback<CommandCompleteView>())(command_complete_view);
++    } else if (op_code == OpCode::CREATE_CONNECTION && !is_status &&
++               waiting_for == WaitingFor::STATUS) {
++      // Amlogic W1 sometimes answers this command with a command complete event. Hand it over as a
++      // failed command status, so that only this connection attempt fails.
++      ErrorCode error = ErrorCode::UNSPECIFIED_ERROR;
++      auto payload = response_view.GetPayload();
++      if (payload.size() > 0 && payload[0] != static_cast<uint8_t>(ErrorCode::SUCCESS)) {
++        error = static_cast<ErrorCode>(payload[0]);
++      }
++      log::warn("{} got a complete event, handling it as status {}", OpCodeText(op_code),
++                ErrorCodeText(error));
++      auto status_builder =
++              CommandStatusBuilder::Create(error, response_view.GetNumHciCommandPackets(), op_code,
++                                           std::make_unique<packet::RawBuilder>());
++      auto status_bytes =
++              std::make_shared<std::vector<std::uint8_t>>(status_builder->SerializeToBytes());
++      CommandStatusView converted_view =
++              CommandStatusView::Create(EventView::Create(PacketView<kLittleEndian>(status_bytes)));
++      log::assert_that(converted_view.IsValid(), "assert failed: converted_view.IsValid()");
++      (*command_queue_.front().GetCallback<CommandStatusView>())(converted_view);
+     } else if (waiting_for != WaitingFor::STATUS_OR_COMPLETE) {
+       log::assert_that((waiting_for == WaitingFor::STATUS) == is_status,
+                        "{} was not expecting {} event", OpCodeText(op_code), logging_id);
+diff --git a/system/stack/l2cap/l2c_api.cc b/system/stack/l2cap/l2c_api.cc
+index 04f3210..79d7d92 100644
+--- a/system/stack/l2cap/l2c_api.cc
++++ b/system/stack/l2cap/l2c_api.cc
+@@ -41,6 +41,7 @@
+ #include "main/shim/entry.h"
+ #include "os/system_properties.h"
+ #include "osi/include/allocator.h"
++#include "osi/include/properties.h"
+ #include "stack/include/bt_hdr.h"
+ #include "stack/include/bt_psm_types.h"
+ #include "stack/include/btm_client_interface.h"
+@@ -1556,7 +1557,11 @@ uint16_t L2CA_FlushChannel(uint16_t lcid, uint16_t num_to_flush) {
+     if (p_lcb->transport != BT_TRANSPORT_LE && num_to_flush != L2CAP_FLUSH_CHANS_GET) {
+       /* If the controller supports enhanced flush, flush the data queued at the
+        * controller */
+-      if (bluetooth::shim::GetController()->SupportsNonFlushablePb() &&
++      // Now and then the Amlogic W1 never completes HCI_Enhanced_Flush. It then sends
++      // nothing more, so pausing music cost the speaker its connection. Without the flush the
++      // few packets already in the controller are simply played.
++      static const bool enhanced_flush = osi_property_get_bool("bluetooth.w1.enhanced_flush", false);
++      if (enhanced_flush && bluetooth::shim::GetController()->SupportsNonFlushablePb() &&
+           (get_btm_client_interface().sco.BTM_GetNumScoLinks() == 0)) {
+         /* The only packet type defined - 0 - Automatically-Flushable Only */
+         l2c_acl_flush(p_lcb->Handle());

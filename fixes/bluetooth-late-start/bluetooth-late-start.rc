@@ -1,0 +1,9 @@
+service bluetooth-late-start /system/bin/sh /system/bin/bluetooth-late-start.sh
+    user root
+    group root
+    seclabel u:r:phhsu_daemon:s0
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1
+    start bluetooth-late-start

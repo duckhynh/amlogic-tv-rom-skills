@@ -1,0 +1,17 @@
+# Per-box data, ROMs, firmware and keys never go to git
+/boxes/
+/build/
+/downloads/
+/.viec/
+/private-words.txt
+*.img
+*.zip
+*.xz
+*.apk
+*.apex
+*.pk8
+*.pem
+*.jks
+*.keystore
+*.PARTITION
+__pycache__/

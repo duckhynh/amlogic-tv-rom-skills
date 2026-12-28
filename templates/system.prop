@@ -1,0 +1,6 @@
+
+persist.bluetooth.system_audio_hal.enabled=true
+bluetooth.profile.a2dp.source.enabled?=true
+bluetooth.profile.avrcp.target.enabled?=true
+bluetooth.profile.gatt.enabled?=true
+bluetooth.profile.hid.host.enabled?=true

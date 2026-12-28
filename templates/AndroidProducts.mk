@@ -1,0 +1,2 @@
+PRODUCT_MAKEFILES := $(LOCAL_DIR)/tv_@ID@.mk
+COMMON_LUNCH_CHOICES := tv_@ID@-@RELEASE@-userdebug

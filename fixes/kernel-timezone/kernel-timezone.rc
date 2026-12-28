@@ -1,0 +1,10 @@
+service kernel_timezone /system/bin/kernel-timezone
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:phhsu_daemon:s0
+
+# Runs at boot and whenever the time zone changes.
+on property:persist.sys.timezone=*
+    start kernel_timezone

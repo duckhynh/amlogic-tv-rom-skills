@@ -1,0 +1,27 @@
+name: Box report / Báo kết quả box
+description: Tell others how far your box got. / Cho người khác biết box của bạn làm được tới đâu.
+title: "[Box] "
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not attach firmware, apps, full logs, IP addresses or accounts. / Đừng gửi firmware, app, log đầy đủ, địa chỉ IP hay tài khoản."
+  - type: input
+    id: box
+    attributes: {label: "Box name and version / Tên và phiên bản box"}
+    validations: {required: true}
+  - type: input
+    id: board
+    attributes: {label: "soc and dt_id from box.json / soc và dt_id trong box.json"}
+    validations: {required: true}
+  - type: input
+    id: android
+    attributes: {label: "Stock Android, VNDK, GSI type / Android gốc, VNDK, loại GSI"}
+  - type: dropdown
+    id: step
+    attributes:
+      label: "Last step that worked / Bước cuối cùng làm được"
+      options: ["Reading the box / Đọc box", "OK TO TRY / Được phép thử", "Prebuilt ROM shows a picture / ROM dựng sẵn lên hình", "Own ROM shows a picture / ROM tự build lên hình", "In daily use / Dùng hằng ngày"]
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes: {label: "What works, what does not / Cái gì chạy, cái gì không"}

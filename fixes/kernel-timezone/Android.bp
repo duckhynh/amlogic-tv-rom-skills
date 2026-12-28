@@ -1,0 +1,6 @@
+cc_binary {
+    name: "kernel-timezone",
+    srcs: ["kernel-timezone.cpp"],
+    init_rc: ["kernel-timezone.rc"],
+    cflags: ["-Wall", "-Werror"],
+}
